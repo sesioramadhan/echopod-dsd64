@@ -26,6 +26,13 @@ An unofficial community fork of **EchoPod 0.16.0** for the **Snowsky / FiiO Echo
 | **EchoPod 0.16.0** | Not supported natively | None (7-band EQ optional) | Upstream base (MP3 / FLAC / AAC / Opus / Vorbis) |
 | **This Mod (`v0.16.0-dsd.3`)** | **Native `88.2 kHz / 24-bit` (32×)** | **Always-on subtle MC2205 tilt** | `wake_core1` parity fix included; CRC `0x6d3c1e72` |
 
+### What It Sounds Like (MC2205-Inspired Character)
+Rather than acting as a heavy EQ preset, this stage aims for the relaxed, balanced presentation associated with McIntosh's classic Autoformer-era solid-state amps—noticeable mostly on longer listening sessions:
+
+- **Grounded Low End (~85 Hz, `+0.45 dB`):** Upright bass, bass guitar, and kick drums carry a slightly fuller, rounder weight without booming or muddying the lower mids.
+- **Uncolored Midrange (`250 Hz – 4 kHz`, flat):** Vocals, horns, snares, and acoustic guitars stay natural, forward, and unscooped.
+- **Relaxed Upper Octave (~16 kHz gentle roll-off):** Takes a subtle edge off glassy cymbals, hi-hats, and sharp *"s"* / *"t"* sibilance—especially on bright FLAC/WAV masters and compressed MP3s—without making the track sound dark or muffled.
+- **Unstrained Peaks (`−0.6 dB` headroom trim):** Keeps loud horn stabs and dense mixes sounding open and unclipped. Level-match the volume up slightly when A/B comparing against stock EchoPod.
 ---
 
 ## 📥 Installation & Rollback
