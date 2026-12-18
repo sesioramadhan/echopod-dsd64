@@ -946,6 +946,7 @@ static bool open_qoa(void *context, const char *path, uint32_t start_ms, AudioTr
     publish();
     control->generation = next_generation(source);
     source->streaming = true;
+    wake_core1(source);
     return true;
 }
 
@@ -1057,6 +1058,7 @@ static bool open_dsf(void *context, const char *path, uint32_t start_ms, AudioTr
     publish();
     control->generation = next_generation(source);
     source->streaming = true;
+    wake_core1(source);
     return true;
 }
 
