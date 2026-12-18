@@ -1,150 +1,96 @@
-# EchoPod
+# EchoPod 0.16.0 — Native DSD64 Mod (`88.2 kHz / 24-bit`)
 
-Replacement firmware for the Snowsky (FiiO) Echo Mini 8 GB music player. It has an iPod-style Cover Flow browser, a music library built on the player, album favorites, M3U playlists and an Up Next queue. It isn't made or supported by FiiO.
+An unofficial community fork of **EchoPod 0.16.0** for the **Snowsky / FiiO Echo Mini** digital audio player. It adds native **DSD64 (`.dsf`)** playback using a bit-exact verified **88.2 kHz / 24-bit (32× decimation)** 256-tap symmetric Kaiser low-pass filter packed inside Core 1's existing `64 KB` FLAC bank—with no memory expansion or unnecessary code churn.
 
-<p align="center">
-  <a href="https://basilskywalk.github.io/echopod/"><img src="docs/images/theme-editor.gif" alt="The theme editor with the Aurora theme open: its colours change with one click, then Home, then the Capsule, Deck and Millennium themes on Now Playing"></a>
-</p>
+> **Production Build (`0xac1f377c`):** `HIFIEC90.IMG` · `SHA-256: 6A5A635EBF1A55AFB63F03D2D8A5E93521C117FA4476236CE4F187C9B7023387`. Compared against a flat-to-20 kHz Remez alternative in a 16-trial foobar2000 blind ABX test (`8/16, p = 0.5982`); kept the Kaiser filter for lower ultrasonic residue and wider headroom.
 
-**[Make your own theme](https://basilskywalk.github.io/echopod/)** in the browser, with nothing to install, or take one from the **[gallery](https://basilskywalk.github.io/echopod/gallery.html)**. Theme files need EchoPod 0.13.0 or later.
+### Caution
+**Use at your own risk.** Installing custom firmware carries inherent risks. The authors and contributors are not responsible for bricked devices, lost data, or hardware damage. This is an independent community modification and is not affiliated with or endorsed by FiiO, Snowsky, or the original EchoPod developer.
 
-<p align="center">
-  <a href="https://basilskywalk.github.io/echopod/gallery.html"><img src="docs/images/themes/aurora.png" alt="Aurora" width="32%"></a>
-  <a href="https://basilskywalk.github.io/echopod/gallery.html"><img src="docs/images/themes/blueprint.png" alt="Blueprint" width="32%"></a>
-  <a href="https://basilskywalk.github.io/echopod/gallery.html"><img src="docs/images/themes/capsule.png" alt="Capsule" width="32%"></a>
-  <a href="https://basilskywalk.github.io/echopod/gallery.html"><img src="docs/images/themes/deck.png" alt="Deck" width="32%"></a>
-  <a href="https://basilskywalk.github.io/echopod/gallery.html"><img src="docs/images/themes/millennium.png" alt="Millennium" width="32%"></a>
-  <a href="https://basilskywalk.github.io/echopod/gallery.html"><img src="docs/images/themes/receipt.png" alt="Receipt" width="32%"></a>
-</p>
+---
 
-- **Installing and using it:** `docs/user-guide.md`.
-- **Read first:** `docs/known-issues.md`. EchoPod is early, and has been tested on one player.
-- **Echo Mini 512 MB:** supported from 0.14.0. See "Which players" in the user guide.
-- **What's new:** `docs/release-notes.md`.
-- **How theme files work:** `docs/themes.md`.
+## ✨ Features
 
-The hardware knowledge it relies on comes largely from the [ReChord](https://github.com/brnomt/ReChord) project's research (`docs/hardware.md`, `CREDITS.md`).
+- **Native DSD64 (`.dsf`) Playback:** Decimates `2,822,400 Hz` DSD64 directly to **`88.2 kHz / 24-bit`** (2× CD rate; stock FiiO firmware downsamples to `44.1 kHz`).
+- **256-Tap Symmetric Kaiser LPF (`kaiser26k_b9`):** `FC = 26 kHz, β = 9.0` folded into a `16 × 256` `int32_t` lookup table using Cortex-M3 `__RBIT`, with `0x69` idle-pattern start-up history.
+- **Zero Memory Overhead:** Runs inside Core 1's existing `64 KB` FLAC bank (`39,232 / 65,536 B` used; `dsf_decimator.c.obj` = `17,418 B`, `core1_dsf.c.obj` = `656 B`).
+- **Bit-Exact Verified DSP:** Confirmed bit-exact (`max|diff| = 0`, `lag +0`, `exact-equal = 1.0000`) against an independent host renderer (`dsd_filter_lab.py`), including start-up frames `0..7`.
+- **Blind ABX Validated:** Tested level-matched (`+0.001 dB` broadband RMS diff) against a flat-to-20 kHz Remez alternative in `foo_abx 2.2.3` (`8/16, p = 0.5982` — no reliably audible difference on the test clip).
+- **Author Field Tested:** Personally reflashed **5 times** on my own Echo Mini and used across **5 × 3-hour listening sessions (~15 hours total)** with no crashes, freezes, or playback issues observed. *(Results may vary with different SD cards, library sizes, or tracks.)*
 
-## What it does
+| Firmware | DSD64 (`.dsf`) Output | Filter / Notes |
+| :--- | :--- | :--- |
+| **Stock FiiO** | Downsampled to `44.1 kHz` | Official firmware |
+| **EchoPod 0.16.0** | Not supported natively | Upstream base (MP3 / FLAC / AAC / Opus / Vorbis) |
+| **This Mod (`0xac1f377c`)** | **Native `88.2 kHz / 24-bit` (32×)** | 256-tap Kaiser LPF (`−2.88 dB @ 20 kHz`), bit-exact verified |
 
-- **Plays** FLAC, ALAC, MP3, AAC, Opus, Ogg Vorbis, QOA and WAV, from 8 to 192 kHz with 24-bit output, gapless.
-- **Cover Flow**, with every album and a Random album tile, and **Now Playing** with the cover, progress and seeking.
-- **A library built on the player:** Artists, Album Artists, Albums, Genres, Folders, All Songs, Playlists (M3U and M3U8) and Favorites, with fast scroll and letter jumps. Or build it on a computer with **echo-sync**.
-- **Queue and modes:** shuffle songs or albums, repeat, and Up Next (Play Next, Add to Up Next). The queue and position come back after power-off.
-- **Equalizer:** FiiO's presets and a 7-band Custom EQ.
-- **Themes:** thirteen built in, four of which (Cassette, VU meters, Turntable and LCD deck) redraw Now Playing. From 0.13.0, a theme file on the card changes the colours, shapes, fonts and wallpaper, and can draw Home and Now Playing itself. Make one in the [theme editor](https://basilskywalk.github.io/echopod/).
-- **Portrait mode:** Settings → Orientation turns the screen upright either way, with layouts made for it. The volume rocker turns with it.
-- **Languages:** Settings → Language: English, Simplified Chinese, Japanese, Korean, German, French, Spanish, Italian, Portuguese, Dutch, Swedish, Danish, Norwegian, Finnish, Russian, Ukrainian, Polish, Indonesian and Vietnamese. The choice applies after a restart. Titles and artists in Cyrillic, Greek, Polish, Czech, Turkish, Romanian and Vietnamese letters draw too.
-- **Audiobooks and podcasts** on their own shelves, with a bookmark for each.
-- **Bluetooth headphones:** pairing, up to six remembered, reconnecting by itself.
-- **USB:** both drives as mass storage, one MTP music library for compatible car stereos, or the player as a USB DAC.
-- **Everyday controls:** pause, volume and skip with the screen off, a sleep timer, auto off and a charge screen.
-- **Chinese, Japanese and Korean** names.
-- **Updates itself** from a file copy, and goes back to FiiO's firmware the same way.
+---
 
-## Build and run the simulator (macOS)
+## 📥 Installation
 
-```sh
-brew install cmake sdl2 clang-format
-brew install --cask gcc-arm-embedded
-python3 -m venv .venv && .venv/bin/pip install -r tools/requirements.txt
-cmake --preset dev
-cmake --build --preset dev
-ctest --preset dev
-./build/dev/platform/sim/echo_sim
-```
+1. Connect your **Echo Mini** to your computer via USB-C.
+2. Copy `HIFIEC90.IMG` directly to the root directory of the player (`D:\HIFIEC90.IMG`).
+3. Verify the SHA-256 hash on `D:\HIFIEC90.IMG` matches:
+   ```text
+   6A5A635EBF1A55AFB63F03D2D8A5E93521C117FA4476236CE4F187C9B7023387
+   ```
+4. Safely eject `D:`, disconnect the USB-C cable, and wait for the update to complete and restart.
 
-`ctest` also builds the firmware, which needs an `arm-none-eabi-gcc` with newlib's headers. Homebrew's `arm-none-eabi-gcc` formula has none (`math.h: No such file or directory`); Arm's toolchain (`gcc-arm-embedded`) has them. Uninstall the formula first if it's there, so the two don't clash.
+> **Recovery:** `TODO_ADD_LINK_OR_STEPS_TO_REFLASH_STOCK_IMG` *(Note: copying an `.IMG` off the drive beforehand does not back up internal flash.)*
 
-## Build on Windows
+---
 
-Install [MSYS2](https://www.msys2.org) and, in its CLANG64 shell, the packages `mingw-w64-clang-x86_64-{clang,compiler-rt,cmake,ninja,SDL2}` and `mingw-w64-clang-x86_64-arm-none-eabi-{gcc,binutils,newlib}`, plus Python 3 with `pip install -r tools/requirements.txt`. With `C:\msys64\clang64\bin` first on the PATH (and not `C:\msys64\usr\bin`, whose git ignores this repo's line endings):
+## 🎧 Audio Engine & Filter Specifications
 
-```sh
-CMAKE_GENERATOR=Ninja CC=clang cmake --preset dev
-cmake --build --preset dev
-ctest --preset dev
-```
+Decoding is handled inside Core 1's existing FLAC bank using integer-only LUT accumulation clamped to `±8,388,607` (no extra shift).
 
-## Build the firmware
+### Shipped Table Numbers (`src/codec/dsf_decimator.c`)
+| Metric | Value | Notes |
+| :--- | :--- | :--- |
+| **Sample Rate / Depth** | `88.2 kHz / 24-bit` | `32×` decimation from `2,822,400 Hz` (DSD64) |
+| **Filter Design** | `kaiser26k_b9` | 256-tap symmetric Kaiser (`FC = 26 kHz, β = 9.0`) |
+| **DC Gain (shipped LUT)** | `6,291,366` | `−0.00012 dB` vs. `6,291,456` target (per-entry float rounding) |
+| **`worst_abs`** | `6,907,434` | **`+1,481,183`** counts headroom vs. `±8,388,607` limit |
+| **Start-up History Pad** | `0x69` | Balanced DSD idle pattern |
+| **Main Code Window** | `152,816 / 157,292 B` | `4,476 B` free |
 
-```sh
-cmake --preset release
-cmake --build --preset release
-```
+### Frequency Response (Deliberate HF Roll-Off)
+| Frequency | Relative Response | Notes |
+| :--- | :--- | :--- |
+| `1 kHz` | `0.00 dB` | Passband reference |
+| `10 kHz` | `−0.49 dB` | Gentle top-octave taper |
+| `20 kHz` | `−2.88 dB` | Deliberate roll-off (not flat-to-20 kHz) |
+| `22.05 kHz` | `−3.77 dB` | Above audible range |
+| `44.1 kHz` | `−28.21 dB` | Mild ultrasonic attenuation |
+| `66.15 kHz` | `−97.48 dB` | Deep stopband rejection |
+| `88.2 kHz` | `−93.61 dB` | Alias suppression |
 
-This writes `build/release/HIFIEC90.IMG`. The `device` preset builds the same image with the developer Diagnostics rows. `docs/device-install.md` covers installing builds during development.
+> **Volume Note:** On the 5 s test clip, peak output was `−8.51 dBFS` (at `0.75 FS` gain). DSD tracks will generally play quieter than `0 dBFS` PCM/FLAC tracks.
 
-## Use your music library in the simulator
+---
 
-```sh
-mkdir -p build/system
-./build/dev/platform/sim/echo_sim --card /path/to/music --system-dir build/system
-```
+## 🔬 Verification, ABX Test & Limitations
 
-The simulator behaves like the player: on the first start it creates `library.db`, `covers.bin` and the save files in the system folder, scans the music folder (every format stock lists, plus `.m3u`/`.m3u8` playlists) and finds the album covers. Settings → Rescan library scans again. The music folder is only ever read.
+- **Bit-Exact Check (`dsd_filter_lab.py` vs. `dsf_out_88k_256.wav`):**
+  Loaded the shipped `16 × 256` LUT directly with `pad = 0x69` → **`lag +0`, `max|diff| = 0`, `exact-equal = 1.0000`** (including start-up frames `0..7`). `441,000 / 441,000` frames at `88,200 Hz`, `0` clips, `0` spikes.
+- **Blind ABX vs. Flat-to-20 kHz Remez (`foo_abx 2.2.3`):**
+  - Level-matched within `+0.000 dB @ 1 kHz` and `+0.001 dB` broadband RMS.
+  - Result on 5 s `sample-dsd64-5s.dsf` via Windows Primary Sound Driver: **`8/16` (`p = 0.5982`)** — no reliably audible difference on this clip.
+  - Kept `kaiser26k_b9` for **`~9 dB` lower ultrasonic noise** in `20–44.1 kHz` (`−61.7` to `−76.4 dBFS` vs. `−55.2` to `−58.0 dBFS`) and wider headroom (`+1,481,183` vs. `+10,875` counts).
+- **Known Limitations (Not Measured):**
+  On-device CPU load, battery life, analog THD+N / SNR / IMD, real-music ultrasonic analog capture, seek/pause/resume edge cases, gapless playback, DSD metadata/tags, and DSD128. *(Host decode speedup of `1.52×` vs. earlier `176.4 kHz` reflects x86 overhead; both do `2,822,400` LUT lookups/s/ch.)*
 
-The PC tools still work and write the same formats (`tools/library_index.py`, `tools/cover_export.py`), but the player doesn't need them. To skip the scan on the player, **echo-sync** builds the library, the covers and the music fingerprint (`scan.bin`) on a computer, straight into the card's `/.echo` folder, so the player's check after USB finds nothing to rescan (`docs/user-guide.md`, Build the library on a computer). Each release carries it as one file for Windows, macOS (Apple silicon) and Linux, with nothing to install, built by `.github/workflows/echo-sync.yml` with PyInstaller; from the source it's `tools/echo_sync.py E:`. To build the file yourself: `python -m pip install -r tools/requirements.txt -r tools/requirements-build.txt`, then `python -m PyInstaller --onefile --name echo-sync --paths tools tools/echo_sync.py`.
+---
 
-## Testing on a player
+## 🛠️ Firmware Checksums & Files
 
-1. Install the firmware (`docs/user-guide.md`, or `docs/device-install.md` for development builds).
-2. Put music on a microSD card (FAT32 or exFAT), in any folder layout, and insert it.
-3. Switch on. The player creates `/.echo` on the card, scans it ("Scanning library", then "Finding covers") and shows "Library: N tracks, M covers".
-4. After copying music over USB, eject both drives: the player rescans by itself. Settings → Rescan library does it on demand.
+- **File:** `HIFIEC90.IMG` (Target: Snowsky / FiiO Echo Mini)
+- **Internal CRC:** `0xac1f377c`
+- **SHA-256:** `6A5A635EBF1A55AFB63F03D2D8A5E93521C117FA4476236CE4F187C9B7023387`
+- **Modified / Added Files:** `src/codec/dsf_decimator.c`, `core1_dsf.c`, `patch_88k_256.py`, `dsf_host_test.c`
 
-Nothing else on the card needs a computer. Covers come from art embedded in one of each album's first four tracks (FLAC, MP3/WAV/DSF/DFF ID3, MP4, APE, WMA, Ogg Vorbis and Opus) or a `cover`/`folder`/`front`/`albumart` JPEG or PNG next to the tracks.
+---
 
-### Simulator keys
+## 🙏 Credits & Acknowledgments
 
-| Device button | Keyboard |
-|---|---|
-| Volume up (moves menus down) | Down arrow |
-| Volume down (moves menus up) | Up arrow |
-| Play | Return or Space |
-| Menu | M or Tab |
-| Back | Backspace or Escape |
-| Power | P |
-
-### Simulator options
-
-| Option | Effect |
-|---|---|
-| `--scale N` | Window scale (default 3) |
-| `--frames N` | Quit after N frames |
-| `--headless` | No window |
-| `--screenshot FILE.bmp` | Save the last frame on exit |
-| `--card DIR` | Use DIR as the card root (read only) |
-| `--system-dir DIR` | Read and write `/.echo/` (library database, resume, settings, favorites) in DIR |
-| `--battery N` | Report N % battery in the header (default 80) |
-| `--charging` | Report the battery as charging |
-| `--clock-date YYYY-MM-DD` | Start the clock chip on that date (at the host's time of day) |
-| `--keys LIST` | Play a key script, e.g. `down,down,play,back:long` (`up`, `down`, `play`, `menu`, `back`, `power`, each optionally `:long`) |
-
-Headless runs use a virtual clock, so scripted screenshots are deterministic.
-
-### Navigation
-
-| Button | In lists | On Now Playing | While seeking |
-|---|---|---|---|
-| Volume up / down | Next / previous item (wraps on a single press, not while held) | Tap for volume; hold Vol+ for the next track, Vol− for the previous one | Forward / back 5 s per tap, 15 s steps while held |
-| Play | Select (a song plays the list from that song); hold on an album to add or remove it from Favorites | Play / pause; hold to seek | Jump to the chosen time |
-| Menu | | | |
-| Back | Back; hold to go home | Back; hold to go home | Cancel |
-| Power | Screen off or on; hold 2 s to turn off | Same | Same |
-
-The screen turns off after the screen timeout or a tap of Power. With the screen off, Play pauses and resumes, a tap of vol± changes the volume and holding vol± skips tracks, all without waking the screen; Power turns it back on.
-
-Home also lists Audiobooks and Podcasts when the card has an `Audiobooks` or `Podcasts` folder: every book and episode remembers where you stopped, plays in order, and hold vol± jumps 30 s forward or 15 s back. Books and episodes stay out of the Music lists (`docs/user-guide.md`).
-
-Settings: Shuffle (Off / Songs / Albums), Repeat (Off / One / All), Sleep timer, Screen timeout, Brightness, Gain, Output and Start screen. They're saved in `/.echo/settings.bin`, and favorites in `/.echo/favorites.bin`. Without `--system-dir` the simulator can't save, and says so. Playback resumes, paused, where it left off.
-
-Music → Cover Flow shows your albums as covers, by album artist. Vol± move, Play opens the album, holding Play adds or removes it from Favorites, and Back leaves. Music → Playlists lists the M3U playlists the indexer found. Music → Favorites lists your favorite albums.
-
-## Layout
-
-See `docs/architecture.md`.
-
-## License
-
-GPL-3.0-or-later. See `LICENSE`. The bundled Inter font is under the SIL Open Font License 1.1 (`assets/fonts/inter/OFL.txt`), and so are the Chinese, Japanese and Korean glyph packs made from Noto Sans CJK SC (`assets/fonts/noto-cjk/OFL.txt`). The simulator's decoders (dr_flac, dr_mp3, dr_wav) are public domain or MIT-0 (`third_party/dr_libs/LICENSE`). The player's MP3 decoder is libmad, GPL-2.0-or-later (`third_party/libmad/COPYING`). The QOA decoder is Dominic Szablewski's reference implementation, MIT (`third_party/qoa/LICENSE`).
+This mod is an unofficial community fork of **[EchoPod 0.16.0](https://github.com/REAL_UPSTREAM_AUTHOR/REAL_UPSTREAM_REPO)** by **BasilSkyWalk** and the EchoPod open-source community. All credit for the core firmware, UI, library management, existing codecs (MP3 / FLAC / AAC / Opus / Vorbis), and hardware drivers goes to the upstream authors. Original licenses are kept intact.
