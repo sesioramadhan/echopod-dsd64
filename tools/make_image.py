@@ -821,8 +821,11 @@ def sanctioned_ranges(rows):
 
 
 def git_output(directory, *arguments):
-    result = subprocess.run(["git", "-C", str(directory), *arguments],
-                            capture_output=True, text=True, check=False)
+    try:
+        result = subprocess.run(["git", "-C", str(directory), *arguments],
+                                capture_output=True, text=True, check=False)
+    except FileNotFoundError:
+        return ""
     return result.stdout.strip() if result.returncode == 0 else None
 
 

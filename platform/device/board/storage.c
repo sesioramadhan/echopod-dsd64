@@ -49,7 +49,7 @@ static bool start_device(int which, BlockDevice *device)
         return sd_start(device);
     }
     EmmcInfo info;
-    *device = (BlockDevice){emmc_volume_read, NULL, NULL};
+    *device = (BlockDevice){emmc_volume_read, NULL, emmc_volume_write};
     return emmc_start(&info);
 }
 
@@ -63,10 +63,15 @@ static FatVolume *mounted(int which)
     return mount_state[which] == MOUNT_READY ? &volumes[which] : NULL;
 }
 
+static int active_root_volume(void)
+{
+    return mounted(CARD_VOLUME) != NULL ? CARD_VOLUME : INTERNAL_VOLUME;
+}
+
 static FatVolume *volume_for(const char **path, int *which)
 {
     const char *inside = volume_internal_path(*path);
-    *which = inside != NULL ? INTERNAL_VOLUME : CARD_VOLUME;
+    *which = inside != NULL ? INTERNAL_VOLUME : active_root_volume();
     *path = inside != NULL ? inside : *path;
     return mounted(*which);
 }
@@ -122,7 +127,7 @@ void hal_file_close(HalFile *file)
 bool hal_file_write(const char *path, const void *bytes, uint32_t length)
 {
     FatFile file;
-    FatVolume *volume = mounted(CARD_VOLUME);
+    FatVolume *volume = mounted(active_root_volume());
     if (volume == NULL || !fat_open(volume, path, &file)) {
         return false;
     }
@@ -135,7 +140,7 @@ bool hal_file_write(const char *path, const void *bytes, uint32_t length)
 bool hal_file_write_at(const char *path, uint32_t offset, const void *bytes, uint32_t length)
 {
     FatFile file;
-    FatVolume *volume = mounted(CARD_VOLUME);
+    FatVolume *volume = mounted(active_root_volume());
     if (volume == NULL || !fat_open(volume, path, &file)) {
         return false;
     }
@@ -187,7 +192,7 @@ static void stamp_from_clock(void)
 static HalReserveResult change_card(FatReserveResult (*change)(FatVolume *, const char *, uint32_t),
                                     const char *path, uint32_t size)
 {
-    FatVolume *volume = mounted(CARD_VOLUME);
+    FatVolume *volume = mounted(active_root_volume());
     if (volume == NULL) {
         return HAL_RESERVE_FAILED;
     }
@@ -235,17 +240,7 @@ static int free_dir_slot(void)
 
 bool hal_storage_card_ready(void)
 {
-    return mounted(CARD_VOLUME) != NULL;
-}
-
-uint64_t hal_storage_capacity_bytes(void)
-{
-    FatVolume *volume = mounted(CARD_VOLUME);
-    if (volume == NULL) {
-        return 0;
-    }
-    uint64_t sectors_per_cluster = UINT64_C(1) << volume->cluster_shift;
-    return (uint64_t)volume->cluster_count * sectors_per_cluster * FAT_SECTOR_SIZE;
+    return mounted(CARD_VOLUME) != NULL || mounted(INTERNAL_VOLUME) != NULL;
 }
 
 bool hal_dir_open(HalDir *dir, const char *path)

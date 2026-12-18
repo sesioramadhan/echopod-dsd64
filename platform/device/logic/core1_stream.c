@@ -1,3 +1,5 @@
+#include "codec/dsf_parser.h"
+#include "device/core1_dsf.h"
 #include "device/core1_stream.h"
 
 #include <stddef.h>
@@ -950,4 +952,115 @@ static bool open_qoa(void *context, const char *path, uint32_t start_ms, AudioTr
 AudioSource core1_source_qoa_interface(Core1Source *source)
 {
     return (AudioSource){open_qoa, next_frame, release_frame, close_stream, source};
+}
+
+typedef struct StreamDsfIo {
+    FlacInput input;
+    uint64_t pos;
+} StreamDsfIo;
+
+static int stream_dsf_read(void *ctx, void *dst, size_t len)
+{
+    StreamDsfIo *io = ctx;
+    if (io->pos >= io->input.size) {
+        return 0;
+    }
+    uint64_t rem = io->input.size - io->pos;
+    size_t want = (len > rem) ? (size_t)rem : len;
+    if (!io->input.read(io->input.context, (uint32_t)io->pos, dst, (uint32_t)want)) {
+        return -1;
+    }
+    io->pos += want;
+    return (int)want;
+}
+
+static int stream_dsf_seek(void *ctx, uint64_t offset)
+{
+    StreamDsfIo *io = ctx;
+    if (offset > io->input.size) {
+        return -1;
+    }
+    io->pos = offset;
+    return 0;
+}
+
+static uint64_t stream_dsf_size(void *ctx)
+{
+    return ((StreamDsfIo *)ctx)->input.size;
+}
+
+static bool open_dsf(void *context, const char *path, uint32_t start_ms, AudioTrackInfo *track)
+{
+    Core1Source *source = context;
+    if (!open_file(source, path)) {
+        return false;
+    }
+
+    StreamDsfIo dio = {.input = source->input, .pos = 0};
+    dsf_io_t io = {
+        .ctx = &dio,
+        .read = stream_dsf_read,
+        .seek = stream_dsf_seek,
+        .size = stream_dsf_size,
+    };
+    dsf_reader_t reader;
+    if (dsf_open(&reader, io) != DSF_OK) {
+        stop_streaming(source);
+        return false;
+    }
+
+    uint32_t out_rate = reader.info.sample_rate_hz / 32u;
+    uint32_t playable = (uint32_t)(reader.info.sample_count / 32u);
+    if (playable == 0) {
+        stop_streaming(source);
+        return false;
+    }
+
+    uint32_t first = target_sample(start_ms, out_rate, playable - 1u);
+    source->start_offset = 0;
+    source->end_offset = source->input.size;
+    source->written = 0;
+    source->lead_trim = 0;
+    source->play_from = 0;
+    source->play_end = UINT32_MAX;
+    source->slot = 0;
+    source->read_failed = false;
+    source->bits_per_sample = 24;
+    source->channels = (uint8_t)reader.info.channels;
+
+    *track = (AudioTrackInfo){
+        .stream = {
+            .sample_rate = out_rate,
+            .channels = (uint8_t)reader.info.channels,
+            .bits_per_sample = 24,
+            .min_block = DSF_BLOCK_FRAMES,
+            .max_block = DSF_BLOCK_FRAMES,
+            .total_samples = playable,
+        },
+        .audio_bytes = (uint32_t)reader.info.data_payload_bytes,
+        .codec = AUDIO_CODEC_DSF,
+    };
+
+    volatile StreamControl *control = source->region.control;
+    control->sample_rate = out_rate;
+    control->channels = reader.info.channels;
+    control->bits_per_sample = 24;
+    control->min_block = DSF_BLOCK_FRAMES;
+    control->max_block = DSF_BLOCK_FRAMES;
+    control->total_samples = playable;
+    control->first_sample = first;
+    control->start_offset = source->start_offset;
+    control->end_offset = source->end_offset;
+    control->written = source->written;
+    control->codec = STREAM_CODEC_DSF;
+    use_ring(source, source->ring_capacity);
+    publish();
+    control->generation = next_generation(source);
+    source->streaming = true;
+    return true;
+}
+
+AudioSource core1_source_dsf_interface(Core1Source *source)
+{
+    return (AudioSource){open_dsf, next_frame, release_frame, close_stream, source};
 }

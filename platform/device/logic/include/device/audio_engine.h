@@ -50,7 +50,8 @@ typedef enum AudioCodec {
     AUDIO_CODEC_AAC,
     AUDIO_CODEC_OPUS,
     AUDIO_CODEC_QOA,
-    AUDIO_CODEC_VORBIS
+    AUDIO_CODEC_VORBIS,
+    AUDIO_CODEC_DSF
 } AudioCodec;
 
 typedef struct AudioTrackInfo {

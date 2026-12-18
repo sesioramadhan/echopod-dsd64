@@ -1,0 +1,43 @@
+{
+  "container": "DSF",
+  "version": 1,
+  "channel_type": 2,
+  "channels": 2,
+  "dsd_rate_hz": 2822400,
+  "bits_per_sample": 1,
+  "dsd_samples_per_channel": 14112000,
+  "duration_seconds": 5.0,
+  "block_size_bytes": 4096,
+  "blocks_per_channel": 431,
+  "metadata_offset": 0,
+  "data_chunk_size": 3530764,
+  "data_offset": 92,
+  "source_file_bytes": 3530844,
+  "dsd_bit_order": "LSB-first",
+  "target_pcm_rate_hz": 176400,
+  "decimation_factor": 16,
+  "decoder": "513-tap Kaiser-windowed FIR reference via scipy resample_poly",
+  "filter_cutoff_hz": 79380.0,
+  "filter_taps": 513,
+  "pcm_frames_per_channel": 882000,
+  "pcm_duration_seconds": 5.0,
+  "pcm_bits": 24,
+  "channel_metrics": [
+    {
+      "channel": 0,
+      "expected_test_tone_hz": 1000.0,
+      "measured_tone_hz": 1000.0,
+      "rms": 0.3536420880265858,
+      "peak": 0.5094243183316132
+    },
+    {
+      "channel": 1,
+      "expected_test_tone_hz": 500.0,
+      "measured_tone_hz": 500.0,
+      "rms": 0.35363496765839925,
+      "peak": 0.5123473773047841
+    }
+  ],
+  "reference_wav": "/mnt/data/dsf-reference-176400.wav",
+  "validation": "PASS"
+}

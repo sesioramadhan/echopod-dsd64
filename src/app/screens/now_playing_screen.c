@@ -101,6 +101,8 @@ const char *now_playing_codec_name(HalAudioCodec codec)
         return "QOA";
     case HAL_AUDIO_CODEC_VORBIS:
         return "Vorbis";
+    case HAL_AUDIO_CODEC_DSF:
+        return "DSF";
     case HAL_AUDIO_CODEC_UNKNOWN:
         return "";
     }

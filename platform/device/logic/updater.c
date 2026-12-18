@@ -223,7 +223,8 @@ static bool chunk_matches_slot(const UpdateFile *file, const UpdateStorage *stor
 static bool matches_installed(const UpdateFile *file, const UpdateStorage *storage,
                               uint32_t fw1_end)
 {
-    uint32_t used_chunks = (fw1_end + UPDATER_CHUNK_BYTES - 1) / UPDATER_CHUNK_BYTES;
+    (void)fw1_end;
+    uint32_t used_chunks = (FW_SIZE + UPDATER_CHUNK_BYTES - 1) / UPDATER_CHUNK_BYTES;
     for (uint32_t chunk = 0; chunk < used_chunks; chunk++) {
         if (!chunk_matches_slot(file, storage, storage->slot_1, chunk)) {
             return false;

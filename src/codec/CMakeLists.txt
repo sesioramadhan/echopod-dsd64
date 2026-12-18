@@ -9,6 +9,8 @@ endif()
 
 set(ECHO_CODEC_SOURCES
     alac.c
+    dsf_decimator.c
+    dsf_parser.c
     flac.c
     flac_bits.c
     mp4.c

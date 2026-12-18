@@ -64,6 +64,7 @@ typedef enum SourceKind {
     SOURCE_AAC,
     SOURCE_OPUS,
     SOURCE_QOA,
+    SOURCE_DSF,
     SOURCE_VORBIS,
     SOURCE_UNKNOWN
 } SourceKind;
@@ -264,6 +265,10 @@ static TrackProbe probe_header(const uint8_t *magic, bool read)
         return (TrackProbe){SOURCE_QOA, (uint32_t)magic[9] << 16 | (uint32_t)magic[10] << 8 |
                                             (uint32_t)magic[11]};
     }
+    if (tag_is(magic, "DSD ")) {
+        /* DSD64 outputs 176.4 kHz PCM (2822400 / 16) */
+        return (TrackProbe){SOURCE_DSF, 88200};
+    }
     if (tag_is(magic, "RIFF") && tag_is(magic + 8, "WAVE")) {
         bool format_first = tag_is(magic + WAV_FORMAT_OFFSET, "fmt ");
         return (TrackProbe){SOURCE_WAV, format_first ? le32_at(magic + WAV_RATE_OFFSET) : 0};
@@ -301,8 +306,12 @@ static TrackProbe probe_path(const char *path)
     return probe;
 }
 
+__attribute__((used)) static const char dsf_build_tag[] = "dsf-lazy-open-1";
+
 static Core1Program program_for(SourceKind kind)
 {
+    volatile char tag_keep = dsf_build_tag[0];
+    (void)tag_keep;
     if (kind == SOURCE_MP3) {
         return CORE1_PROGRAM_MP3;
     }
@@ -331,6 +340,9 @@ static AudioSource chosen_source(void)
     }
     if (source_kind == SOURCE_QOA) {
         return core1_source_qoa_interface(&core1_source);
+    }
+    if (source_kind == SOURCE_DSF) {
+        return core1_source_dsf_interface(&core1_source);
     }
     return using_core1 ? core1_source_interface(&core1_source)
                        : flac_source_interface(&software_source);
@@ -912,6 +924,8 @@ static HalAudioCodec codec_of(AudioCodec codec)
         return HAL_AUDIO_CODEC_OPUS;
     case AUDIO_CODEC_QOA:
         return HAL_AUDIO_CODEC_QOA;
+    case AUDIO_CODEC_DSF:
+        return HAL_AUDIO_CODEC_DSF;
     case AUDIO_CODEC_VORBIS:
         return HAL_AUDIO_CODEC_VORBIS;
     case AUDIO_CODEC_FLAC:
@@ -1230,3 +1244,4 @@ void board_audio_stream_close(void)
     dac_path_set_fades(true);
     apply_volume();
 }
+

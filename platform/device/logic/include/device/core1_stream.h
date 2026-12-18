@@ -29,7 +29,8 @@ enum {
     STREAM_CODEC_OPUS = 3,
     STREAM_CODEC_QOA = 4,
     STREAM_CODEC_VORBIS = 5,
-    STREAM_CODECS = 6
+    STREAM_CODEC_DSF = 6,
+    STREAM_CODECS = 7
 };
 
 typedef struct StreamSlot {
@@ -187,3 +188,4 @@ AudioSource core1_source_mp3_interface(Core1Source *source);
 AudioSource core1_source_mp4_interface(Core1Source *source);
 AudioSource core1_source_ogg_interface(Core1Source *source);
 AudioSource core1_source_qoa_interface(Core1Source *source);
+AudioSource core1_source_dsf_interface(Core1Source *source);

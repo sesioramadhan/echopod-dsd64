@@ -84,6 +84,7 @@ set(ECHO_DEVICE_LOGIC_SOURCES
     core1_control.c
     core1_mp3.c
     core1_opus.c
+    core1_dsf.c
     core1_qoa.c
     core1_stream.c
     dac_sequence.c
