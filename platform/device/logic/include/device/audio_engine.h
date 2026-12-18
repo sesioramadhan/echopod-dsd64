@@ -139,6 +139,11 @@ typedef struct AudioEngine {
     char next_path[AUDIO_ENGINE_PATH_CAPACITY];
     uint32_t gain;
     Equalizer equalizer;
+    uint32_t voicing_rate;
+    uint32_t voicing_alpha_lo;
+    uint32_t voicing_alpha_hi;
+    int32_t voicing_lo[2];
+    int32_t voicing_hi[2];
     AudioEngineStats stats;
     AudioRefusal refusal;
 } AudioEngine;

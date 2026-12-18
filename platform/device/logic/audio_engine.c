@@ -375,6 +375,60 @@ static uint32_t smaller(uint32_t first, uint32_t second)
     return first < second ? first : second;
 }
 
+/* Global fixed-point MC2205-inspired voicing (Q16, no floats, no LUTs).
+ * Calibrated for subtle flatness: -0.6 dB trim, ~+0.45 dB <85 Hz, gentle >16 kHz roll-off. */
+enum {
+    VOICING_SHIFT    = 16,
+    VOICING_TRIM_Q16 = 61158, /* 10^(-0.6/20) */
+    VOICING_BASS_Q16 = 3473,  /* +0.053 (~+0.45 dB low shelf) */
+    VOICING_AIR_Q16  = 3932   /* -0.060 (gentle upper-octave smoothing) */
+};
+
+static void voicing_update_rate(AudioEngine *engine, uint32_t rate)
+{
+    if (rate == 0 || rate == engine->voicing_rate) {
+        return;
+    }
+    engine->voicing_rate = rate;
+    /* alpha_lo ~= (2*pi*85 << 16) / rate */
+    uint32_t a_lo = (uint32_t)(35001727ULL / rate);
+    engine->voicing_alpha_lo = a_lo > 65535u ? 65535u : a_lo;
+    /* alpha_hi ~= (2*pi*16000 << 16) / (rate + 2*pi*16000) */
+    uint32_t wc_hi = 100531u;
+    engine->voicing_alpha_hi = (uint32_t)(((uint64_t)wc_hi << VOICING_SHIFT) / (rate + wc_hi));
+    engine->voicing_lo[0] = 0;
+    engine->voicing_lo[1] = 0;
+    engine->voicing_hi[0] = 0;
+    engine->voicing_hi[1] = 0;
+}
+
+static void mc2205_voicing_chunk(AudioEngine *engine, int32_t *chunk, uint32_t count)
+{
+    voicing_update_rate(engine, engine->output_rate);
+    uint32_t a_lo = engine->voicing_alpha_lo;
+    uint32_t a_hi = engine->voicing_alpha_hi;
+    if (a_lo == 0 || a_hi == 0) {
+        return;
+    }
+    for (uint32_t index = 0; index < count; index++) {
+        for (uint32_t ch = 0; ch < WORDS_PER_FRAME && ch < 2u; ch++) {
+            int32_t *sample = &chunk[WORDS_PER_FRAME * index + ch];
+            int32_t x = (int32_t)floor_shift((int64_t)*sample * VOICING_TRIM_Q16, VOICING_SHIFT);
+
+            int32_t lo = engine->voicing_lo[ch];
+            lo += (int32_t)floor_shift((int64_t)(x - lo) * a_lo, VOICING_SHIFT);
+            engine->voicing_lo[ch] = lo;
+
+            int32_t hi = engine->voicing_hi[ch];
+            hi += (int32_t)floor_shift((int64_t)(x - hi) * a_hi, VOICING_SHIFT);
+            engine->voicing_hi[ch] = hi;
+
+            *sample = x + (int32_t)floor_shift((int64_t)lo * VOICING_BASS_Q16, VOICING_SHIFT)
+                        - (int32_t)floor_shift((int64_t)(x - hi) * VOICING_AIR_Q16, VOICING_SHIFT);
+        }
+    }
+}
+
 static void ramp_chunk(AudioEngine *engine, int32_t *chunk, uint32_t count)
 {
     for (uint32_t index = 0; index < count && engine->ramp_done < engine->ramp_frames; index++) {
@@ -403,6 +457,7 @@ static void copy_pending(AudioEngine *engine)
                 equalizer_process(&engine->equalizer, chunk, count);
             }
         }
+        mc2205_voicing_chunk(engine, chunk, count);
         ramp_chunk(engine, chunk, count);
         write_chunk(engine, chunk, count);
         engine->pending_offset += count;
