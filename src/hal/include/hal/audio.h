@@ -158,3 +158,4 @@ HalDmaToneStatus hal_audio_dma_tone_status(void);
 HalJackPins hal_audio_jack_pins(void);
 HalAudioJack hal_audio_jack(void);
 HalAudioRefusal hal_audio_refusal(void);
+void hal_audio_vu_levels(uint8_t *left, uint8_t *right);

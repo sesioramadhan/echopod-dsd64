@@ -16,3 +16,6 @@ SCENE_INPUT(SHUFFLE, shuffle_mode)
 SCENE_INPUT(REPEAT, repeat_mode)
 SCENE_INPUT(TRACK, track)
 SCENE_INPUT(HAS_COVER, has_cover)
+
+SCENE_INPUT(VU_L, vu_l)
+SCENE_INPUT(VU_R, vu_r)

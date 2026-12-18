@@ -1119,6 +1119,12 @@ static void frame_state(const NowPlayingScreen *now_playing, NowPlayingFrame *fr
     frame->tick = now_playing->status.position_ms / NP_FACE_TICK_MS;
     frame->feedback = badge_of(now_playing);
     frame->playing = now_playing->status.state == PLAYER_PLAYING;
+    if (frame->playing) {
+        hal_audio_vu_levels(&frame->vu_l, &frame->vu_r);
+    } else {
+        frame->vu_l = 0;
+        frame->vu_r = 0;
+    }
     frame->scrubbing = now_playing->scrubbing;
     frame->volume_shown = showing(now_playing, NOW_PLAYING_FEEDBACK_VOLUME);
 }

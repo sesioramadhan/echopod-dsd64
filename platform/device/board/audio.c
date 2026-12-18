@@ -1245,3 +1245,92 @@ void board_audio_stream_close(void)
     apply_volume();
 }
 
+
+static uint8_t vu_to_scale(uint32_t peak)
+{
+    if (peak < 16384u) {
+        return 0;
+    }
+    int msb = 31 - __builtin_clz(peak);
+    /* Map ~-48 dBFS (msb 23) .. 0 dBFS (msb 30/31) onto 0..62 */
+    int raw = (msb - 26) * 12 + ((int)((peak >> (msb > 3 ? msb - 3 : 0)) & 7u) * 3) / 2;
+    if (raw < 0) {
+        return 0;
+    }
+    return (uint8_t)(raw > 62 ? 62 : raw);
+}
+
+void hal_audio_vu_levels(uint8_t *left, uint8_t *right)
+{
+    static uint32_t last_pos;
+    static uint8_t has_pos;
+    static int32_t pos_l_q8;
+    static int32_t pos_r_q8;
+    static int32_t vel_l_q8;
+    static int32_t vel_r_q8;
+
+    if (left == NULL || right == NULL) {
+        return;
+    }
+
+    int32_t target_l = 0;
+    int32_t target_r = 0;
+
+    if (!dmac_running() || ring_words < WORDS_PER_FRAME) {
+        has_pos = 0;
+    } else {
+        uint32_t frames = ring_words / WORDS_PER_FRAME;
+        uint32_t pos = dma_loop_position(dmac_source(), ring_address(), ring_words) / WORDS_PER_FRAME;
+        uint32_t count = 0;
+        uint32_t start = 0;
+
+        if (!has_pos) {
+            last_pos = pos;
+            has_pos = 1;
+            count = frames < 1024u ? frames : 1024u;
+            start = (pos + frames - count) % frames;
+        } else {
+            count = (pos + frames - last_pos) % frames;
+            if (count == 0) {
+                count = frames < 256u ? frames : 256u;
+                start = (pos + frames - count) % frames;
+            } else {
+                start = last_pos;
+            }
+            last_pos = pos;
+        }
+
+        uint64_t sum_l = 0;
+        uint64_t sum_r = 0;
+        for (uint32_t i = 0; i < count; i++) {
+            uint32_t idx = ((start + i) % frames) * WORDS_PER_FRAME;
+            int32_t sl = (int32_t)music_ring[idx];
+            int32_t sr = (int32_t)music_ring[idx + 1];
+            sum_l += sl < 0 ? (uint32_t)(-(int64_t)sl) : (uint32_t)sl;
+            sum_r += sr < 0 ? (uint32_t)(-(int64_t)sr) : (uint32_t)sr;
+        }
+
+        uint32_t mean_l = (uint32_t)(sum_l / count);
+        uint32_t mean_r = (uint32_t)(sum_r / count);
+        target_l = (int32_t)vu_to_scale(mean_l) << 8;
+        target_r = (int32_t)vu_to_scale(mean_r) << 8;
+    }
+
+    /* Q8 2nd-order spring-damper for 50 ms (20 fps) tick */
+    /* Tuned for ~300 ms rise with gentle analog damping */
+    vel_l_q8 += (target_l - pos_l_q8) / 3;
+    vel_l_q8 = (vel_l_q8 * 5) / 8;
+    pos_l_q8 += vel_l_q8;
+
+    vel_r_q8 += (target_r - pos_r_q8) / 3;
+    vel_r_q8 = (vel_r_q8 * 5) / 8;
+    pos_r_q8 += vel_r_q8;
+
+    if (pos_l_q8 < 0) { pos_l_q8 = 0; vel_l_q8 = 0; }
+    if (pos_r_q8 < 0) { pos_r_q8 = 0; vel_r_q8 = 0; }
+    if (pos_l_q8 > (62 << 8)) { pos_l_q8 = (62 << 8); vel_l_q8 = 0; }
+    if (pos_r_q8 > (62 << 8)) { pos_r_q8 = (62 << 8); vel_r_q8 = 0; }
+
+    *left = (uint8_t)((pos_l_q8 + 128) >> 8);
+    *right = (uint8_t)((pos_r_q8 + 128) >> 8);
+}

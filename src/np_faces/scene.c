@@ -557,6 +557,8 @@ ECHO_NP_FACES_CODE static void load_inputs(Machine *machine)
     r[SCENE_INPUT_REPEAT] = (int32_t)frame->status->repeat;
     r[SCENE_INPUT_TRACK] = wrapped(frame->status->place.number);
     r[SCENE_INPUT_HAS_COVER] = frame->cover.pixels != NULL;
+    r[SCENE_INPUT_VU_L] = frame->vu_l;
+    r[SCENE_INPUT_VU_R] = frame->vu_r;
     machine->feedback_text = face_feedback_text(frame, machine->feedback, sizeof machine->feedback);
     face_times_text(frame, &machine->times);
 }

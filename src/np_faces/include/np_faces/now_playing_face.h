@@ -12,7 +12,7 @@
 #include "ui/theme.h"
 
 enum {
-    NP_FACE_TICK_MS = 100,
+    NP_FACE_TICK_MS = 50,
     NP_FACE_LYRIC_REACH = 2,
     NP_FACES_MAGIC = 0x46504E45u
 };
@@ -79,6 +79,8 @@ typedef struct NowPlayingFrame {
     SceneLyricsDraw lyrics;
     const void *lyrics_context;
     uint8_t face;
+    uint8_t vu_l;
+    uint8_t vu_r;
     bool playing;
     bool scrubbing;
     bool volume_shown;

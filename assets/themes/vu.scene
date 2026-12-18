@@ -13,19 +13,8 @@ let land = width > height
 let n0 = 0
 let n1 = 0
 if playing {
-    repeat ch from 0 to 2 {
-        let sum = 7680 + 11 * sin(tick * (ch == 0 ? 3 : 4) + (ch == 0 ? 0 : 96))
-        sum = sum + 7 * sin(tick * (ch == 0 ? 7 : 6) + (ch == 0 ? 64 : 160))
-        sum = sum + 3 * sin(tick * (ch == 0 ? 17 : 13) + (ch == 0 ? 0 : 48))
-        let t = tick + 29 * ch
-        let kick = ((t >>> 1) % 53 * 2 + (t & 1)) % 53 < 2 ? 10 : 0
-        let v = min(sum / 256 + kick, 62)
-        if ch == 0 {
-            n0 = v
-        } else {
-            n1 = v
-        }
-    }
+    n0 = vu_l
+    n1 = vu_r
 }
 
 rect(x, y, width, height, PLATE)
